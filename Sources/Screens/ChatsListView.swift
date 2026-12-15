@@ -404,6 +404,21 @@ struct ChatRowView: View {
     @EnvironmentObject private var env: AppEnvironment
     let chat: Chat
 
+    private var peerProfile: UserProfile? {
+        guard chat.kind == .direct, let peerId = chat.peerId else { return nil }
+        return env.contact(peerId)
+    }
+
+    /// История контакта обрамляет аватар цветным или приглушённым кольцом.
+    private var storyState: AvatarStoryState {
+        guard let peerProfile else { return .none }
+        let stories = env.activeStories.filter {
+            $0.authorName.caseInsensitiveCompare(peerProfile.displayName) == .orderedSame
+        }
+        guard !stories.isEmpty else { return .none }
+        return stories.contains(where: { $0.lastViewedAt == nil }) ? .unseen : .seen
+    }
+
     private var preview: String {
         guard let message = env.lastMessage(in: chat.id) else {
             return chat.kind == .channel ? "Канал" : "Нет сообщений"
@@ -423,7 +438,7 @@ struct ChatRowView: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            AvatarView(title: chat.title, colorHex: chat.avatarColor, size: 54)
+            AvatarView(title: chat.title, colorHex: chat.avatarColor, size: 54, storyState: storyState)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
@@ -436,6 +451,11 @@ struct ChatRowView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(Theme.textPrimary)
                         .lineLimit(1)
+                    if peerProfile?.premiumActive == true {
+                        Image(systemName: "star.circle.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Theme.star)
+                    }
                     if chat.isMuted {
                         Image(systemName: "bell.slash.fill")
                             .font(.system(size: 11))
