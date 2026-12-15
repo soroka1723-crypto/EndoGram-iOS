@@ -13,7 +13,7 @@ struct StoriesStrip: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
-                myStoryTile
+                ownStoryTile
 
                 ForEach(env.activeStories) { story in
                     Button {
@@ -40,33 +40,57 @@ struct StoriesStrip: View {
         }
     }
 
-    private var myStoryTile: some View {
-        Button {
-            showComposer = true
-        } label: {
-            VStack(spacing: 4) {
-                ZStack(alignment: .bottomTrailing) {
-                    Circle()
-                        .stroke(Theme.accent, lineWidth: 2)
-                        .frame(width: 58, height: 58)
-                        .overlay(
-                            AvatarView(title: env.profile.displayName,
-                                       colorHex: env.profile.avatarColor, size: 50)
-                        )
+    private var ownStoryState: AvatarStoryState {
+        guard !env.activeStories.isEmpty else { return .none }
+        return env.activeStories.contains(where: { $0.lastViewedAt == nil }) ? .unseen : .seen
+    }
+
+    private var ownStoryTile: some View {
+        VStack(spacing: 4) {
+            ZStack(alignment: .bottomTrailing) {
+                Button {
+                    if let story = env.activeStories.first {
+                        viewing = story
+                        env.markStoryViewed(id: story.id)
+                    } else {
+                        showComposer = true
+                    }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .stroke(ownStoryState == .none ? Theme.divider : ownStoryState.ringColor,
+                                    lineWidth: 2.5)
+                            .frame(width: 58, height: 58)
+                        AvatarView(title: env.profile.displayName,
+                                   colorHex: env.profile.avatarColor,
+                                   size: 50)
+                    }
+                    .frame(width: 62, height: 62)
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(env.activeStories.isEmpty ? "Добавить историю" : "Открыть мою историю")
+
+                Button {
+                    showComposer = true
+                } label: {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 19))
                         .foregroundColor(Theme.accent)
                         .background(Circle().fill(Theme.background).padding(1.5))
                 }
-                Text("Моя история")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.textPrimary)
-                    .lineLimit(1)
+                .buttonStyle(.plain)
+                .offset(x: 1, y: 1)
+                .accessibilityLabel("Добавить историю")
             }
-            .frame(width: 74)
+            Text("Моя история")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.textPrimary)
+                .lineLimit(1)
         }
-        .buttonStyle(.plain)
+        .frame(width: 74)
     }
+
 }
 
 /// Кружок истории в полосе.
