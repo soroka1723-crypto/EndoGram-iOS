@@ -69,6 +69,14 @@ enum Chrome {
             .font: UIFont.systemFont(ofSize: 34, weight: .bold),
         ]
 
+        // Кнопка «назад»: шеврон и подпись акцентом, как в оригинале.
+        let backButton = UIBarButtonItemAppearance(style: .plain)
+        backButton.normal.titleTextAttributes = [.foregroundColor: accent]
+        backButton.highlighted.titleTextAttributes = [.foregroundColor: accent.withAlphaComponent(0.6)]
+        appearance.buttonAppearance = backButton
+        appearance.backButtonAppearance = backButton
+        appearance.doneButtonAppearance = backButton
+
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance
         bar.compactAppearance = appearance
@@ -77,14 +85,6 @@ enum Chrome {
         bar.tintColor = accent
         // Корневые вкладки используют крупные заголовки; вложенные экраны задают .inline сами.
         bar.prefersLargeTitles = true
-
-        // Кнопка «назад»: шеврон и подпись акцентом, как в оригинале.
-        let backButton = UIBarButtonItemAppearance(style: .plain)
-        backButton.normal.titleTextAttributes = [.foregroundColor: accent]
-        backButton.highlighted.titleTextAttributes = [.foregroundColor: accent.withAlphaComponent(0.6)]
-        appearance.buttonAppearance = backButton
-        appearance.backButtonAppearance = backButton
-        appearance.doneButtonAppearance = backButton
     }
 
     // MARK: - Таббар
