@@ -34,8 +34,8 @@ enum Theme {
 
     // MARK: - Значки и сегменты
 
-    /// `theme.chatList.unreadBadgeActiveBackgroundColor` — 0xFFFFFF @1
-    static let unreadBadgeActive = Color.white
+    /// Активный счётчик при акценте `0x3E88F7` — цвет акцента.
+    static let unreadBadgeActive = Color(hex: "#3E88F7")
     /// `theme.chatList.unreadBadgeInactiveBackgroundColor` — 0x666666 @1
     static let unreadBadgeMuted = Color(hex: "#666666")
     /// `theme.list.segmentedControl.segmentedBackgroundColor` — 0xFFFFFF @0.11
