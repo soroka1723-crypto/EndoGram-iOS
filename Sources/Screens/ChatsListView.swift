@@ -259,7 +259,7 @@ struct ChatsListView: View {
             }
         }
         .buttonStyle(.plain)
-        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         // theme.chatList.pinnedItemBackgroundColor — 0x1C1C1D, обычные — 0x000000
         .listRowBackground(pinned ? Theme.pinnedRow : Theme.background)
         .listRowSeparatorTint(Theme.divider)
@@ -428,7 +428,7 @@ struct ChatRowView: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            AvatarView(title: chat.title, colorHex: chat.avatarColor, size: 54)
+            AvatarView(title: chat.title, colorHex: chat.avatarColor, size: 60)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
