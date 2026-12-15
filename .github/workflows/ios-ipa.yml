@@ -2,7 +2,7 @@ name: Build iOS IPA
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, ui/telegram-visual-pass ]
     paths:
       - '**'
   workflow_dispatch:
