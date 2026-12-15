@@ -847,11 +847,12 @@ struct MessageBubble: View {
                     .fill(bubbleFill)
             )
             .overlay(alignment: isMine ? .bottomTrailing : .bottomLeading) {
-                Circle()
-                    .fill(tailColor)
-                    .frame(width: 12, height: 12)
-                    .offset(x: isMine ? 4 : -4, y: 4)
-                    .clipped()
+                if message.kind != .service {
+                    TelegramBubbleTail(outgoing: isMine)
+                        .fill(tailColor)
+                        .frame(width: 11, height: 12)
+                        .offset(x: isMine ? 2 : -2, y: 2)
+                }
             }
             .overlay(alignment: isMine ? .bottomLeading : .bottomTrailing) {
                 if let reaction = message.reaction {
