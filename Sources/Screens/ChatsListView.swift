@@ -413,7 +413,14 @@ struct ChatRowView: View {
         guard let message = env.lastMessage(in: chat.id) else {
             return chat.kind == .channel ? "Канал" : "Нет сообщений"
         }
-        let prefix = message.senderId == env.profile.id ? "Вы: " : ""
+        let prefix: String
+        if message.senderId == env.profile.id {
+            prefix = "Вы: "
+        } else if chat.kind == .group {
+            prefix = message.authorName + ": "
+        } else {
+            prefix = ""
+        }
         // Как в Telegram: у медиа показывается тип вложения, а не пустая строка.
         let body: String
         switch message.kind {
