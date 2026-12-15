@@ -15,15 +15,6 @@ struct StoriesStrip: View {
             HStack(spacing: 14) {
                 ownStoryTile
 
-                ForEach(env.activeStories) { story in
-                    Button {
-                        viewing = story
-                        env.markStoryViewed(id: story.id)
-                    } label: {
-                        StoryCircle(story: story, isOwn: true)
-                    }
-                    .buttonStyle(.plain)
-                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -56,14 +47,15 @@ struct StoriesStrip: View {
                         showComposer = true
                     }
                 } label: {
-                    ZStack {
-                        Circle()
-                            .stroke(ownStoryState == .none ? Theme.divider : ownStoryState.ringColor,
-                                    lineWidth: 2.5)
-                            .frame(width: 58, height: 58)
-                        AvatarView(title: env.profile.displayName,
-                                   colorHex: env.profile.avatarColor,
-                                   size: 50)
+                    AvatarView(title: env.profile.displayName,
+                               colorHex: env.profile.avatarColor,
+                               size: 56,
+                               storyState: ownStoryState)
+                    .overlay {
+                        if ownStoryState == .none {
+                            Circle()
+                                .stroke(Theme.divider, lineWidth: 1.5)
+                        }
                     }
                     .frame(width: 62, height: 62)
                     .contentShape(Circle())
