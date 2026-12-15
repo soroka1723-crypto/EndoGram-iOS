@@ -111,9 +111,6 @@ struct StoryCircle: View {
                         .scaledToFill()
                         .frame(width: 54, height: 54)
                         .clipShape(Circle())
-                        .overlay(
-                            Circle().stroke(story.lastViewedAt == nil ? Theme.accent : Theme.textSecondary.opacity(0.65), lineWidth: 2)
-                        )
                         .overlay {
                             if story.isVideo {
                                 Image(systemName: "play.fill")
