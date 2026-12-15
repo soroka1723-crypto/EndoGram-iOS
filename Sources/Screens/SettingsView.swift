@@ -186,7 +186,7 @@ struct SettingsView: View {
             .listRowBackground(Theme.panel)
 
             NavigationLink(value: Route.appearance) {
-                SettingsRow(icon: "paintpalette.fill", title: "Оформление", tint: Color(hex: Palette.purple))
+                SettingsRow(icon: "paintpalette.fill", title: "Оформление", tint: Theme.accent)
             }
             .listRowBackground(Theme.panel)
         }
