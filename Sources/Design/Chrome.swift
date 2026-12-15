@@ -75,7 +75,8 @@ enum Chrome {
         bar.scrollEdgeAppearance = appearance
         bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accent
-        bar.prefersLargeTitles = false
+        // Корневые вкладки используют крупные заголовки; вложенные экраны задают .inline сами.
+        bar.prefersLargeTitles = true
 
         // Кнопка «назад»: шеврон и подпись акцентом, как в оригинале.
         let backButton = UIBarButtonItemAppearance(style: .plain)
