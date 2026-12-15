@@ -294,7 +294,7 @@ struct MyStarsView: View {
                     }
                     NavigationLink { InventoryView().environmentObject(env) } label: {
                         SettingsRow(icon: "sparkles", title: "NFT",
-                                    value: "\(env.snapshot.ownedNFTs.count)", tint: Color(hex: Palette.purple))
+                                    value: "\(env.snapshot.ownedNFTs.count)", tint: Theme.accent)
                     }
                 }
                 .listRowBackground(Theme.panel)
