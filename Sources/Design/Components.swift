@@ -29,12 +29,27 @@ extension View {
     }
 }
 
+enum AvatarStoryState: Equatable {
+    case none
+    case unseen
+    case seen
+
+    var ringColor: Color {
+        switch self {
+        case .none: return .clear
+        case .unseen: return Theme.accent
+        case .seen: return Theme.textSecondary.opacity(0.65)
+        }
+    }
+}
+
 /// Круглый аватар с инициалами — как заглушки Telegram.
 struct AvatarView: View {
     let title: String
     let colorHex: String
     var size: CGFloat = 52
     var online: Bool = false
+    var storyState: AvatarStoryState = .none
 
     private var initials: String {
         let parts = title.split(separator: " ").prefix(2)
@@ -58,6 +73,13 @@ struct AvatarView: View {
                         .font(.system(size: size * 0.4, weight: .semibold))
                         .foregroundColor(.white)
                 )
+                .overlay {
+                    if storyState != .none {
+                        Circle()
+                            .strokeBorder(storyState.ringColor, lineWidth: 2.5)
+                            .padding(-3)
+                    }
+                }
             if online {
                 Circle()
                     .fill(Theme.online)
