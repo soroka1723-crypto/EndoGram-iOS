@@ -55,7 +55,8 @@ struct GiftShopView: View {
         }
     }
 
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    // Three-column catalogue cards, matching Telegram's compact gift-store layout.
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 9), count: 3)
 
     var body: some View {
         ZStack {
@@ -87,11 +88,7 @@ struct GiftShopView: View {
                                 Button {
                                     selected = gift
                                 } label: {
-                                    GiftTile(
-                                        gift: gift,
-                                        animated: false,
-                                        size: 84
-                                    )
+                                    giftCard(gift)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -131,6 +128,49 @@ struct GiftShopView: View {
             })
             .environmentObject(env)
         }
+    }
+
+    /// Compact catalogue tile with the real animated gift preview.
+    private func giftCard(_ gift: Gift) -> some View {
+        VStack(spacing: 5) {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: [Color(hex: gift.colorHex).opacity(0.30), Color(hex: gift.colorHex).opacity(0.07)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                GiftAnimationView(
+                    assetId: GiftCatalog.assetId(for: gift), size: 82,
+                    duration: gift.duration,
+                    animated: env.snapshot.settings.animationsEnabled,
+                    fallbackEmoji: gift.emoji
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if gift.isLimited {
+                    Text("LIMITED")
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 4)
+                        .background(Capsule().fill(Color(hex: "#3988E8")))
+                        .padding(6)
+                }
+            }
+            .frame(height: 112)
+            Text(gift.name)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.textPrimary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 3) {
+                Text("⭐️").font(.system(size: 10))
+                Text(Format.number(gift.price))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(Theme.textPrimary)
+            }
+        }
+        .padding(7)
+        .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.white.opacity(0.045), lineWidth: 1))
     }
 
     /// `Gift.Send.PayWithStars.Info` — «Ваш баланс: N ⭐️».
@@ -392,74 +432,95 @@ struct NFTMarketView: View {
     @State private var selected: NFTItem?
     @State private var toast: String?
     @State private var query = ""
+    @State private var rarityFilter = "Все"
+
+    private let rarityFilters = ["Все", "Обычный", "Редкий", "Эпический", "Легендарный", "Мифический"]
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     private var items: [NFTItem] {
-        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !needle.isEmpty else { return env.nftCatalog }
-        return env.nftCatalog.filter {
-            $0.name.lowercased().contains(needle) || $0.rarity.lowercased().contains(needle)
+        let searched = env.nftCatalog.filter {
+            query.trimmingCharacters(in: .whitespaces).isEmpty ||
+            $0.name.localizedCaseInsensitiveContains(query) ||
+            $0.rarity.localizedCaseInsensitiveContains(query)
         }
+        return rarityFilter == "Все" ? searched : searched.filter { $0.rarity == rarityFilter }
     }
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView {
-                // LazyVStack важен: в каталоге 124 предмета, и у каждого карточки
-                // есть TimelineView-анимация. Ленивый стек не создаёт их для
-                // того, что за экраном.
-                LazyVStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Text("Коллекции")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(Theme.textPrimary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Коллекционные подарки")
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundColor(Theme.textPrimary)
+                            Text("\(items.count) предметов в каталоге")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.textSecondary)
+                        }
                         Spacer()
                         Text("⭐️ \(Format.number(env.stars))")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(Theme.star)
                     }
                     .padding(.horizontal, 14)
-                    .padding(.top, 10)
+                    .padding(.top, 12)
 
-                    SearchField(placeholder: "Поиск подарка", text: $query)
+                    SearchField(placeholder: "Поиск коллекции", text: $query)
                         .padding(.horizontal, 12)
 
-                    Text("Коллекционных подарков: \(items.count)")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.textSecondary)
-                        .padding(.horizontal, 14)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 7) {
+                            ForEach(rarityFilters, id: \.self) { rarity in
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.18)) { rarityFilter = rarity }
+                                } label: {
+                                    Text(rarity)
+                                        .font(.system(size: 12, weight: rarityFilter == rarity ? .semibold : .medium))
+                                        .foregroundColor(rarityFilter == rarity ? .white : Theme.textSecondary)
+                                        .padding(.horizontal, 11).padding(.vertical, 7)
+                                        .background(Capsule().fill(rarityFilter == rarity ? Theme.accent : Theme.panel))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                    }
 
                     if items.isEmpty {
                         VStack(spacing: 8) {
-                            Image(systemName: "magnifyingglass")
+                            Image(systemName: "sparkles")
                                 .font(.system(size: 30))
                                 .foregroundColor(Theme.textSecondary)
                             Text("Ничего не найдено")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.system(size: 15, weight: .medium))
                                 .foregroundColor(Theme.textPrimary)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
-                    }
-
-                    ForEach(items) { item in
-                        Button {
-                            selected = item
-                        } label: {
-                            nftCard(item)
+                        .frame(maxWidth: .infinity).padding(.vertical, 44)
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 10) {
+                            ForEach(items) { item in
+                                Button { selected = item } label: { nftCard(item) }
+                                    .buttonStyle(.plain)
+                            }
                         }
-                        .buttonStyle(.plain)
+                        .padding(.horizontal, 12)
                     }
                 }
                 .padding(.bottom, 24)
             }
             if let toast {
-                Text(toast)
-                    .font(.system(size: 14))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Capsule().fill(Color.black.opacity(0.8)))
+                VStack {
+                    Spacer()
+                    Text(toast)
+                        .font(.system(size: 14)).foregroundColor(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(Capsule().fill(Color.black.opacity(0.82)))
+                        .padding(.bottom, 32)
+                }
+                .transition(.opacity)
             }
         }
         .navigationTitle("NFT")
@@ -474,61 +535,53 @@ struct NFTMarketView: View {
         }
     }
 
+    /// Larger collectible card with rarity treatment and animated artwork.
     private func nftCard(_ item: NFTItem) -> some View {
         let level = NFTVisuals.rarityLevel(item.rarity)
         let animated = env.snapshot.settings.animationsEnabled
-
-        return HStack(spacing: 12) {
-            ZStack {
-                CardGlow(colorHex: item.colorHex, animated: animated,
-                         intensity: level >= 3 ? 1.4 : 1.0)
-                FloatingNFTEmoji(emoji: item.emoji, colorHex: item.colorHex,
-                                 size: 34, rarity: item.rarity, animated: animated)
+        return VStack(alignment: .leading, spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: [Color(hex: item.colorHex).opacity(0.34), Color(hex: item.colorHex).opacity(0.08)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                CardGlow(colorHex: item.colorHex, animated: animated, intensity: level >= 3 ? 1.4 : 0.9)
+                    .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                FloatingNFTEmoji(emoji: item.emoji, colorHex: item.colorHex, size: 76,
+                                 rarity: item.rarity, animated: animated)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(item.rarity.uppercased())
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.35).foregroundColor(.white)
+                    .padding(.horizontal, 7).padding(.vertical, 5)
+                    .background(Capsule().fill(NFTVisuals.rarityColor(item.rarity).opacity(0.88)))
+                    .padding(7)
             }
-            .frame(width: 74, height: 74)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(NFTVisuals.rarityColor(item.rarity).opacity(level >= 2 ? 0.55 : 0.2),
-                            lineWidth: 1)
-            )
+            .frame(height: 132)
+            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous)
+                .stroke(NFTVisuals.rarityColor(item.rarity).opacity(level >= 2 ? 0.48 : 0.12), lineWidth: 1))
             .shimmer(animated: animated && level >= 3, period: 3.2)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.collection)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Theme.accentBright)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Theme.textPrimary)
-                Text("#\(item.serial) из \(item.totalSupply)")
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.textSecondary)
-                HStack(spacing: 4) {
-                    Text("⭐️").font(.system(size: 11))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.textPrimary).lineLimit(1)
+                Text("#\(item.serial) · тираж \(Format.number(item.totalSupply))")
+                    .font(.system(size: 10.5))
+                    .foregroundColor(Theme.textSecondary).lineLimit(1)
+                HStack(spacing: 3) {
+                    Text("⭐️").font(.system(size: 10))
                     Text(Format.number(item.price))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundColor(Theme.textPrimary)
                 }
             }
-            Spacer()
-            Text(item.rarity)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundColor(Theme.textPrimary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(NFTVisuals.rarityColor(item.rarity).opacity(0.28)))
+            .padding(.horizontal, 2)
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
-                .fill(Theme.panel)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
-                .stroke(NFTVisuals.rarityColor(item.rarity).opacity(level >= 3 ? 0.35 : 0), lineWidth: 1)
-        )
-        .padding(.horizontal, 12)
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 19, style: .continuous).fill(Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(Color.white.opacity(0.045), lineWidth: 1))
     }
 }
 
